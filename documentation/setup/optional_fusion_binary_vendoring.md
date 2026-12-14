@@ -42,14 +42,14 @@ Many Fusion clients choose to stay with the default implementation. However, for
 
 #### 1. Download Required Files
 
-Download both the configuration JSON and the container archive:
+Download both the configuration JSON and the container archive. Use a JSON pinned to an exact Fusion version (`vX.Y.Z-amd64.json`), and download the archive from the `location` field in that JSON. The minor-version JSON (`v2.5-amd64.json`) moves to the latest patch release (currently 2.5.16), so its digests won't match a `2.5.0` archive.
 
 ```bash
-# Download the config file
-curl -O https://fusionfs.seqera.io/releases/v2.5-amd64.json > v2.5-amd64.json
+# Download the config file pinned to Fusion 2.5.0 (saved as v2.5-amd64.json for the steps below)
+curl -fsSL -o v2.5-amd64.json https://fusionfs.seqera.io/releases/v2.5.0-amd64.json
 
-# Download the container archive
-curl -O https://fusionfs.seqera.io/releases/pkg/2/5/0/fusion-amd64.tar.gz > fusion-amd64.tar.gz
+# Download the container archive the JSON's `location` points to
+curl -fsSL -o fusion-amd64.tar.gz https://fusionfs.seqera.io/releases/pkg/2/5/0/fusion-amd64.tar.gz
 ```
 
 #### 2. Update Configuration
@@ -101,7 +101,7 @@ Assuming you are not using a public-by-default S3 Bucket, you must make the Fusi
             "Principal": "*",
             "Action": "s3:GetObject",
             "Resource": [
-                "arn:aws:s3:::<YOUR_BUCKET>/fusion/2/5/0/fusion-amd64.tar.gz",
+                "arn:aws:s3:::<YOUR_BUCKET>/fusion/pkg/2/5/0/fusion-amd64.tar.gz",
                 "arn:aws:s3:::<YOUR_BUCKET>/fusion/v2.5-amd64.json"
             ]
         }
@@ -121,7 +121,7 @@ You may wish to add [access restrictions](https://docs.aws.amazon.com/AmazonS3/l
             "Principal": "*",
             "Action": "s3:GetObject",
             "Resource": [
-                "arn:aws:s3:::<YOUR_BUCKET>/fusion/2/4/13/fusion-amd64.tar.gz",
+                "arn:aws:s3:::<YOUR_BUCKET>/fusion/pkg/2/4/13/fusion-amd64.tar.gz",
                 "arn:aws:s3:::<YOUR_BUCKET>/fusion/v2.4.13-amd64.json"
             ]
         },
@@ -142,7 +142,7 @@ You may wish to add [access restrictions](https://docs.aws.amazon.com/AmazonS3/l
 ```
 
 
-#### 4. Configure Nextflow
+#### 5. Configure Nextflow
 
 Update your Nextflow configuration to use the mirrored files:
 
