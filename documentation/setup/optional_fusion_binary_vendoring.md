@@ -1,5 +1,5 @@
 # Optional Config - Fusion Binary Vendoring
-Wave-Lite allows you to augment your container manifests in flight. For example, pre-existing containers requiring Seqera's Fusion binary will undergo the following process:
+Wave-Lite allows you to augment your pre-existing container manifests with Seqera's Fusion binary, in flight:
 
 1. Container manifest is retrieved from the source registry by Wave-Lite.
 2. Wave-Lite adds an additional manifest layer which points to a storage location where the Fusion binary can be found.
@@ -13,13 +13,14 @@ Seqera publishes each Fusion release as a binary archive plus a JSON configurati
 
 Seqera publishes two kinds of JSON file:
 
-- **Pinned** — one file per release, named for the full Major-Minor-Patch version. For example, `https://fusionfs.seqera.io/releases/v2.5.0-amd64.json` always points to Fusion v2.5.0.
-- **Floating** — one file per Major-Minor branch. Seqera updates this file to point to the latest patch release in that branch. For example, `https://fusionfs.seqera.io/releases/v2.5-amd64.json` might point to Fusion v2.5.16.
+- **Pinned** — one file per release, named for the full Major-Minor-Patch version. For example, `https://fusionfs.seqera.io/releases/v2.5.0-amd64.json` always points to Fusion `v2.5.0`.
+- **Floating** — one file per Major-Minor branch. Seqera updates this file to point to the latest patch release in that branch. For example, `https://fusionfs.seqera.io/releases/v2.5-amd64.json` might point to Fusion `v2.5.16`.
 
-By default, Nextflow uses a floating JSON file. Your pipelines stay on one Major-Minor branch and get new patch releases automatically, without changes to pipeline configuration.
+By default, Nextflow uses the floating JSON file. Your pipelines stay on one Major-Minor branch and get new patch releases automatically, without changes to pipeline configuration.
 
 #### Example
 ```bash
+# Example of specifically pinned artefact
 $ curl -fsSL -o v2.5.0-amd64.json https://fusionfs.seqera.io/releases/v2.5.0-amd64.json && cat v2.5.0-amd64.json
   {
     "entrypoint": [ "/usr/bin/fusion" ],
@@ -56,26 +57,26 @@ $ curl -fsSL -o v2.5-amd64.json https://fusionfs.seqera.io/releases/v2.5-amd64.j
 ## Consideration - To Vendor or Not to Vendor?
 The default implemenation offers pros and cons:
 
-#### Pros
-- You externalize hosting & distribution responsibilities to Seqera.
-- You avoid additional pipeline configuration requirements within your Seqera Platform instance.
-- You (potentially) avoid extra object storage permissions granted to your compute nodes.
-- You do not need to follow upstream Seqera development work as closely (_i.e. Fusion patch releases_).
+- **Pros**
+  - You externalize hosting & distribution responsibilities to Seqera.
+  - You avoid additional pipeline configuration requirements within your Seqera Platform instance.
+  - You (potentially) avoid extra object storage permissions granted to your compute nodes.
+  - You do not need to follow upstream Seqera development work as closely (_i.e. Fusion patch releases_).
 
-#### Cons
-- You retain an external dependency to a Seqera-managed asset.
-- An additional egress route must be whitelisted.
-- You must monitor the upstream Seqera release channel and develop a process to bring new Fusion versions in-house.
+- **Cons**
+  - You retain an external dependency to a Seqera-managed asset.
+  - An additional egress route must be whitelisted.
+  - You must monitor the upstream Seqera release channel and develop a process to bring new Fusion versions in-house.
 
-Many Fusion clients choose to stay with the default implementation. Others choose to follow the vendoring path for compliance purposes.
+Many Fusion-using customers stick with the default implementation. Others choose to vendor for compliance purposes.
 
 
 ## Vendoring Steps
-The following steps provide guidance on how to vendor your own Fusion binary instance. **Please note:**
+Follow these steps to vendor your own Fusion binaries. **Please note:**
 
-1. These steps assume you will store the binary in an S3 bucket (_other options are possible but will not be covered_).
-1. These steps will focus on vendor exact major-minor-patch versions, with an optional step for creating a sliding patch tracker.
-1. Steps use Fusion `v2.5.0` as an example. Update with your desired version(s), as required.
+1. This guide assumes S3 bucket storage (_other options are possible but will not be covered_).
+1. This guide focuses on exact major-minor-patch versions (with an optional step for floating tracker).
+  - Steps use Fusion `v2.5.0` as an example. Update with your desired version(s), as required.
 1. Both Fusion files must be made available for unauthenticated download.
 
 
@@ -111,8 +112,8 @@ your-bucket/
 
 Download both the configuration JSON and the container archive:
 
-1. Use a JSON pinned to an exact Fusion version (`vX.Y.Z-amd64.json`), and
-2. Download the archive from the `location` field in that JSON.
+1. Use a JSON pinned to an exact Fusion version (`vX.Y.Z-amd64.json`).
+2. Download the archive from the `location` field in the JSON from step 1.
 
 ```bash
 # 1) Download the config file pinned to Fusion 2.5.0
@@ -158,8 +159,8 @@ aws s3 cp v2.5.0-amd64.json s3://your-bucket/fusion/v2.5.0-amd64.json
 aws s3 cp fusion-amd64.tar.gz s3://your-bucket/fusion/pkg/2/5/0/fusion-amd64.tar.gz
 ```
 
-#### 4. Add S3 Bucket Policy
-Assuming you are not using a public-by-default S3 Bucket, you must make the Fusion assets public with a Bucket Policy similar to:
+#### 4. Optional: Add S3 Bucket Policy
+Assuming your S3 Bucket is not public-by-default, make the Fusion assets public with a Bucket Policy similar to:
 
 ```json
 {
@@ -219,30 +220,26 @@ The floating file is a copy of the pinned JSON file for the latest patch release
 1. Copy the pinned JSON file to the floating file name:
 
     ```bash
-    aws s3 cp s3://your-bucket/fusion/v2.5.0-amd64.json s3://your-bucket/fusion/v2.5-amd64.json
+    aws s3 cp s3://your-bucket/fusion/v2.5.16-amd64.json s3://your-bucket/fusion/v2.5-amd64.json
     ```
 
-2. Add the floating file to the `Resource` list in the bucket policy from step 4:
+2. Add the floating file to the `Resource` list in the S3 Bucket Policy from step 4:
 
     ```json
     "arn:aws:s3:::<YOUR_BUCKET>/fusion/v2.5-amd64.json"
     ```
 
-3. When you vendor a later patch release, do steps 1-4 for that release. Then overwrite the floating file with the new pinned JSON file:
-
-    ```bash
-    aws s3 cp s3://your-bucket/fusion/v2.5.16-amd64.json s3://your-bucket/fusion/v2.5-amd64.json
-    ```
-
-Keep the older pinned files and archives in the bucket. Pipelines that use a pinned URL continue to work, and you can roll back by copying an older pinned file over the floating file.
+3. Repeat this process whenever a new Fusion binary is vendored.
+    
+    - Keep the older pinned files and archives in the bucket. Pipelines that use a pinned URL continue to work, and you can roll back by copying an older pinned file over the floating file.
 
 
 ## Nextflow Configuration
-To use the vendored Fusion version, Nextflow to tell it to use your vendored versions rather than the `fusionfs` default.
-
-Set `fusion.containerConfigUrl` to the URL of your pinned or floating JSON file:
+To use the vendored Fusion artefact, point Nextflow the vendored JSON file rather than the default CDN via the `fusion.containerConfigUrl` configuration key.
 
 ```groovy
+// nextflow.config file
+
 // Pinned: always uses Fusion v2.5.0
 fusion.containerConfigUrl = 'https://<YOUR-BUCKET>.s3.<YOUR_REGION>.amazonaws.com/fusion/v2.5.0-amd64.json'
 
@@ -258,19 +255,14 @@ In the pipeline launch form, add the setting to the **Nextflow config file** fie
 #### Option 2: Compute Environment Global Config
 In the compute environment, add the setting to the **Global Nextflow config** field. The setting applies to every pipeline run that uses the compute environment. Seqera Platform prefills this value into the launch form, and a value in the launch form overrides it.
 
-**Note:** Clearing the value in the launch form doesn't remove it. The global config still applies.
+**Note:** Clearing the value in the launch form doesn't remove it. The global config still applies. Applying at this level ensures universality but can also complicate targeted changes.
 
 #### Option 3: Pipeline Repository
 Add the setting to the `nextflow.config` file in the pipeline repository. Use this option when you own the pipeline code, or when you run Nextflow from the command line.
 
 #### Option 4: Environment Variable
-Nextflow reads the `FUSION_CONTAINER_CONFIG_URL` environment variable only if no configuration sets `fusion.containerConfigUrl`. In the compute environment, add an environment variable with these values:
+Nextflow reads the `FUSION_CONTAINER_CONFIG_URL` environment variable only if no configuration sets `fusion.containerConfigUrl`. Set this at the CE or Pre-Run Script level.
 
-- **Name:** `FUSION_CONTAINER_CONFIG_URL`
-- **Value:** the URL of your pinned or floating JSON file
-- **Target:** **Head job**. The Nextflow head job reads the variable, not the compute jobs.
-
-**Caution:** You can't edit compute environment variables after you create the compute environment. To change the URL, you must create a new compute environment. A floating JSON file lets you pick up new patch releases without changing the URL.
 
 For command-line runs, export the variable before you run Nextflow:
 
@@ -280,9 +272,9 @@ export FUSION_CONTAINER_CONFIG_URL='https://<YOUR-BUCKET>.s3.<YOUR_REGION>.amazo
 
 
 ## Caveat: Seqera Platform <= v26.2.5
-**Warning:** A later Seqera Platform release adds a compatibility catalog. When it ships, the Fusion version selector on the Launch page needs additional configuration to use your vendored Fusion files.
+**Warning:** A impending Seqera Platform release (_tentatively v26.2.5_)  includes a **Compatibility Catalog** feature. When it ships, additional configuration of your Seqera Platform instance is required to control the Fusion version selector on the Launch page.
 
-The compatibility catalog isn't released as of Platform v26.2.5. This section will be updated when a Platform version that supports the catalog is released.
+This section will be updated once the feature is officially released.
 
 
 ### Troubleshooting
