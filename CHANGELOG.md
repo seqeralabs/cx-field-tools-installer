@@ -1,5 +1,5 @@
 # CHANGELOG
-> Last updated: Sept 28, 2026
+> Last updated: December 15, 2026
 
 This file was updated as part of the 1.8.0 Release.
 
@@ -7,6 +7,12 @@ This file was updated as part of the 1.8.0 Release.
 # Example:
 $ git log origin/master..origin/gwright99/25_2_0_update --oneline
 ```
+
+## 1.x (TBD)
+- **Notable Changes**
+    - **CX Installer**
+        - Documentation
+            - Fixed broken paths in [Fusion vendoring documentation](documentation/setup/optional_fusion_binary_vendoring.md).
 
 
 ## 1.9.0 (October 2026)
